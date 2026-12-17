@@ -87,15 +87,25 @@ test('watchlist can be minimised and restored',async({page})=>{
   await page.getByRole('button',{name:'Expand watchlist'}).click();
   await expect(page.getByLabel('New watchlist keyword')).toBeVisible();
 });
-test('feed and card modes both persist across reloads',async({page})=>{
+test('card view is the default when no view URL parameter is supplied',async({page})=>{
+  await expect(page.getByTestId('card-view-grid')).toBeVisible();
+  await expect(page.locator('.widget-grid')).toHaveCount(0);
+});
+
+test('view URL parameter selects the layout and switching updates the URL',async({page})=>{
+  await page.goto('/?view=feed&source=test');
+  await expect(page.locator('.widget-grid')).toBeVisible();
+  await expect(page.getByTestId('card-view-grid')).toHaveCount(0);
   await page.getByRole('button',{name:'Switch to card view'}).click();
   await expect(page.getByTestId('card-view-grid')).toBeVisible();
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('dashboard-view-mode'))).toBe('card');
-  await page.reload();await expect(page.getByTestId('card-view-grid')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>location.search)).toBe('?view=card&source=test');
+  await page.reload();
+  await expect(page.getByTestId('card-view-grid')).toBeVisible();
   await page.getByRole('button',{name:'Switch to feed view'}).click();
   await expect(page.locator('.widget-grid')).toBeVisible();
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('dashboard-view-mode'))).toBe('feed');
-  await page.reload();await expect(page.locator('.widget-grid')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>location.search)).toBe('?view=feed&source=test');
+  await page.reload();
+  await expect(page.locator('.widget-grid')).toBeVisible();
 });
 test('Dark Reading inline lazy image attributes are extracted and displayed',async({page})=>{
   await page.getByRole('button',{name:'Switch to card view'}).click();
