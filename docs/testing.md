@@ -20,7 +20,7 @@ The Playwright suite uses mocked `/api/fetch-rss` and `/api/fetch-og-image` resp
 | Search | Search across loaded stories, clear/reset, empty result state |
 | Watchlist | Add, remove, persist, minimise/restore, click keyword to populate global search |
 | View preference | Card and feed mode each survive a full page reload |
-| RSS image parsing | Dark Reading-style HTML image markup with `data-src` is extracted and rendered |
+| RSS image parsing | Dark Reading-style HTML image markup with `data-src` is extracted and rendered; Bleeping Computer-style Media RSS image selection ignores preceding video enclosures and tracking pixels |
 | OG enrichment | Missing inline image is lazily resolved, persisted in seven-day cache, and reused after reload |
 | OG batching | Requests contain no more than 10 article URLs |
 | Feed resilience | IndexedDB snapshot is shown and marked stale after a simulated upstream failure |
