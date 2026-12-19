@@ -9,6 +9,10 @@ const feedXml=(host:string,count:number,image=true)=>`<?xml version="1.0"?><rss 
 test.beforeEach(async({page})=>{
   await page.route('**/api/fetch-rss',async route=>{
     const host=new URL(route.request().postDataJSON().url).hostname;
+    if(host==='www.bleepingcomputer.com'){
+      const bleeping=`<item><title>Bleeping Computer media image regression</title><link>https://www.bleepingcomputer.com/news/security/media-image-regression/</link><description><![CDATA[<p>Story preview</p><img src="https://images.example.test/tracking-pixel.gif" width="1" height="1"><img data-src="https://images.example.test/bleepingcomputer.jpg" loading="lazy" alt="article image">]]></description><media:content url="https://video.example.test/teaser.mp4" type="video/mp4"/><media:content url="https://images.example.test/bleepingcomputer-media.jpg" type="image/jpeg" medium="image"/><pubDate>${recentPubDate}</pubDate></item>`;
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({content:`<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Bleeping Computer</title>${bleeping}</channel></rss>`})});
+    }
     if(host==='www.darkreading.com'){
       const dark=`<item><title>Dark Reading featured image story</title><link>https://www.darkreading.com/story-image</link><description><![CDATA[<p>Dark Reading preview <img loading="lazy" data-src="https://images.example.test/darkreading.jpg" alt="preview"></p>]]></description><pubDate>Sat, 31 Oct 2026 12:00:00 GMT</pubDate></item>`;
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({content:`<rss version="2.0"><channel><title>Dark Reading</title>${dark}${item(host,2,false)}</channel></rss>`})});
@@ -113,6 +117,15 @@ test('Dark Reading inline lazy image attributes are extracted and displayed',asy
   await expect(card.locator('.news-image')).toHaveAttribute('src','https://images.example.test/darkreading.jpg');
   await expect.poll(()=>card.locator('.news-image').evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
 });
+test('Bleeping Computer card images prefer image media over video and tracking pixels',async({page})=>{
+  await page.getByRole('button',{name:'Switch to card view'}).click();
+  const card=page.locator('.news-card').filter({hasText:'Bleeping Computer media image regression'});
+  const image=card.locator('.news-image');
+  await expect(image).toHaveAttribute('src','https://images.example.test/bleepingcomputer-media.jpg');
+  await expect.poll(()=>image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);
+  await expect(card.locator('.news-image-link')).toHaveAttribute('href','https://www.bleepingcomputer.com/news/security/media-image-regression/');
+});
+
 test('article Open Graph images are lazily resolved and cached across reloads',async({page})=>{
   let calls=0;
   await page.route('**/api/fetch-og-image',async route=>{
